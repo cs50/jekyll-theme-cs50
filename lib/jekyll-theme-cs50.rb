@@ -691,7 +691,7 @@ module JekyllRedirectFrom
         "permalink" => from,
         "redirect" => {
           "from" => from,
-          "to" => to # Omit call to absolute_url, else redirect_to misinterprets relative URLs as absolute from /
+          "to" => encode_unsafe_chars(to) # Omit call to absolute_url, else redirect_to misinterprets relative URLs as absolute from /
         }
       )
     end
