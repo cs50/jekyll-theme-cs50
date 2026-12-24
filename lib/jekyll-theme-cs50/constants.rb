@@ -2,10 +2,10 @@ module CS50
 
   PLUGINS = {
     "jekyll-algolia" => "1.7.1",
-    "jekyll-default-layout" => "0.1.5",
-    "jekyll-optional-front-matter" => "0.3.2",
-    "jekyll-redirect-from" => "0.16.0",
-    "jekyll-titles-from-headings" => "0.5.3"
+    "jekyll-default-layout" => "0.2.1",
+    "jekyll-optional-front-matter" => "0.3.5",
+    "jekyll-redirect-from" => "0.17.0",
+    "jekyll-titles-from-headings" => "0.6.0"
   }.freeze
 
   DEFAULTS = {
