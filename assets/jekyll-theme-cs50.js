@@ -6,6 +6,10 @@ if (matches) {
     window.baseurl = matches[1];
 }
 
+// Restore .sort, which jQuery 4 removed, since project galleries in courses' other branches still call it on jQuery objects
+// https://jquery.com/upgrade-guide/4.0/#breaking-change-remove-undocumented-array-methods
+$.fn.sort = [].sort;
+
 // https://github.com/typekit/webfontloader#get-started
 WebFont.load({
     google: {
