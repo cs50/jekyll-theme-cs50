@@ -85,8 +85,10 @@
         <!-- https://github.com/scratchblocks/scratchblocks/releases -->
         <script src="/assets/scratchblocks.min.js?{{ time }}"></script>
 
-        <!-- https://mermaid-js.github.io/ -->
+        {% if content contains "mermaid" -%}
+        <!-- https://mermaid-js.github.io/, only on pages with diagrams because it's large -->
         <script src="/assets/mermaid/dist/mermaid.min.js?{{ time }}"></script>
+        {%- endif %}
 
         <!-- https://github.com/twitter/twemoji -->
         <script src="/assets/@twemoji/api/dist/twemoji.min.js?{{ time }}"></script>
