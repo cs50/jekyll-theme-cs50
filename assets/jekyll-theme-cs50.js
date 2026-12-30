@@ -10,13 +10,6 @@ if (matches) {
 // https://jquery.com/upgrade-guide/4.0/#breaking-change-remove-undocumented-array-methods
 $.fn.sort = [].sort;
 
-// https://github.com/typekit/webfontloader#get-started
-WebFont.load({
-    google: {
-        families: ['PT Sans', 'PT Sans:bold', 'PT Sans:ital']
-    }
-});
-
 // On DOMContentLoaded
 $(document).on('DOMContentLoaded', function() {
 
