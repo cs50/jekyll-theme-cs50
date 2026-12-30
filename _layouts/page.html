@@ -34,7 +34,16 @@
         <link href="/favicon.ico?{{ time }}" rel="icon">
 
         <!-- https://fonts.google.com/specimen/PT+Sans?query=PT+Sans&selection.family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700 -->
-        <script src="https://ajax.googleapis.com/ajax/libs/webfont/1.6.26/webfont.js"></script>
+        <!-- https://github.com/typekit/webfontloader#get-started -->
+        <!-- Asynchronously, so that pages still appear if Google can't be reached -->
+        <script>
+            WebFontConfig = {
+                google: {
+                    families: ['PT Sans', 'PT Sans:bold', 'PT Sans:ital']
+                }
+            };
+        </script>
+        <script async src="https://ajax.googleapis.com/ajax/libs/webfont/1.6.26/webfont.js"></script>
 
         <!-- https://getbootstrap.com/docs/ -->
         <script src="/assets/jquery/dist/jquery.min.js?{{ time }}"></script>
@@ -109,6 +118,15 @@
                 tz: {{ site.cs50.tz | jsonify }}
             };
         </script>
+
+        <!-- Else pages stay invisible without JavaScript, which reveals them -->
+        <noscript>
+            <style>
+                body.invisible {
+                    visibility: visible !important;
+                }
+            </style>
+        </noscript>
 
         <title>{{ title }}</title>
 
