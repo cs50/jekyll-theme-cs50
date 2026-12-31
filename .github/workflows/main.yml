@@ -12,6 +12,7 @@ jobs:
             const dependents = [
                 ['ai', '2024/x'],
                 ['ap', '2026'],
+                ['ap', '2027'],
                 ['business', '2017/x'],
                 ['business', '2025/x'],
                 ['business', '2026/fall'],

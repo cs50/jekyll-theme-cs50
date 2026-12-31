@@ -10,6 +10,13 @@ if (matches) {
 // https://jquery.com/upgrade-guide/4.0/#breaking-change-remove-undocumented-array-methods
 $.fn.sort = [].sort;
 
+// Don't scroll smoothly until page has loaded, else links to headings lead elsewhere
+// if content above them (e.g., a recording or image) arrives in the meantime
+$('html').css('scroll-behavior', 'auto');
+$(window).on('load', function() {
+    $('html').css('scroll-behavior', '');
+});
+
 // On DOMContentLoaded
 $(document).on('DOMContentLoaded', function() {
 
@@ -500,8 +507,7 @@ $(document).on('DOMContentLoaded', function() {
                 }
             });
 
-            // Relocate id to an anchor (so that it can be invisibly positioned below any alert)
-            // https://stackoverflow.com/a/13184714
+            // Relocate id to an anchor
             $(element).before($('<a data-id id="' + $(element).attr('id') + '"></a>'))
             $(element).removeAttr('id');
         }
@@ -602,12 +608,30 @@ $(document).on('DOMContentLoaded', function() {
             $('main').css('margin-top', height + 'px');
         }
 
-        // Position headings' anchors below alert
-        // https://stackoverflow.com/a/13184714
-        $('a[data-id][id]').css('top', '-' + height + 'px');
+        // Scroll headings to below alert
+        $('html').css('scroll-padding-top', height + 'px');
 
     });
     $(window).trigger('resize');
+
+    // Measure alert again whenever its height changes (e.g., once its font has loaded)
+    $('#alert').each(function(index, element) {
+        new ResizeObserver(function() {
+            $('html').css('overflow-anchor', 'none'); // Else browser keeps text where it was, underneath taller alert
+            $(window).trigger('resize');
+            requestAnimationFrame(function() {
+                $('html').css('overflow-anchor', '');
+            });
+        }).observe(element);
+    });
+
+    // Now that page is laid out, go to linked heading (again), unless page was reloaded or revisited
+    if (!['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type)) {
+        try {
+            document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView();
+        }
+        catch (err) {} // In case hash is malformed
+    }
 
     // Resize iframes dynamically, except those deferred until their spoiler is opened (see below)
     // https://iframe-resizer.com/licenses/

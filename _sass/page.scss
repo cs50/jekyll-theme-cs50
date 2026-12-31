@@ -160,10 +160,9 @@ main.col-lg {
     padding: 4rem 2rem;
 }
 
-// Offsets for headings when there's an alert
+// Anchors for headings
 main a[data-id][id] {
     display: block;
-    position: relative;
     visibility: hidden;
 }
 

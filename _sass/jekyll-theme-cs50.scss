@@ -214,6 +214,13 @@ iframe {
     width: 1px;
 }
 
+// Recordings from asciinema.org resize themselves, but in Chrome only once visible, so default to slightly less than
+// their usual height, so that they grow (rather than shrink, which might move a linked heading underneath an alert)
+.asciicast iframe {
+    aspect-ratio: 3 / 1;
+    height: auto;
+}
+
 // Confine images to parent
 img {
     max-width: 100%;
