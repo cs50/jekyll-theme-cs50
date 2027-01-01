@@ -36,10 +36,11 @@
         <!-- https://fonts.google.com/specimen/PT+Sans?query=PT+Sans&selection.family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700 -->
         <!-- https://github.com/typekit/webfontloader#get-started -->
         <!-- Asynchronously, so that pages still appear if Google can't be reached -->
+        <!-- With display=swap, so that text doesn't disappear while fonts load, https://github.com/typekit/webfontloader/issues/409 -->
         <script>
             WebFontConfig = {
                 google: {
-                    families: ['PT Sans', 'PT Sans:bold', 'PT Sans:ital']
+                    families: ['PT Sans', 'PT Sans:bold', 'PT Sans:ital&display=swap']
                 }
             };
         </script>
@@ -68,7 +69,8 @@
         <!-- https://moment.github.io/luxon/ -->
         <script src="/assets/luxon/build/global/luxon.min.js?{{ time }}"></script>
 
-        <!-- http://docs.mathjax.org/ -->
+        {% if content contains "\(" or content contains "\[" or content contains "$$" or content contains "\begin{" or content contains "<math" -%}
+        <!-- http://docs.mathjax.org/, only on pages with formulas because it's large -->
         <!-- http://docs.mathjax.org/en/latest/options/output/chtml.html?highlight=displayAlign#the-configuration-block -->
         <!-- https://docs.mathjax.org/en/latest/output/fonts.html -->
         <script>
@@ -84,6 +86,7 @@
             };
         </script>
         <script src="/assets/mathjax/tex-mml-chtml.js?{{ time }}"></script>
+        {%- endif %}
 
         <!-- https://github.com/verlok/vanilla-lazyload -->
         <script src="/assets/vanilla-lazyload/dist/lazyload.min.js?{{ time }}"></script>
@@ -93,11 +96,6 @@
 
         <!-- https://github.com/scratchblocks/scratchblocks/releases -->
         <script src="/assets/scratchblocks.min.js?{{ time }}"></script>
-
-        {% if content contains "mermaid" -%}
-        <!-- https://mermaid-js.github.io/, only on pages with diagrams because it's large -->
-        <script src="/assets/mermaid/dist/mermaid.min.js?{{ time }}"></script>
-        {%- endif %}
 
         <!-- https://github.com/twitter/twemoji -->
         <script src="/assets/@twemoji/api/dist/twemoji.min.js?{{ time }}"></script>
@@ -122,8 +120,8 @@
         <!-- Else pages stay invisible without JavaScript, which reveals them -->
         <noscript>
             <style>
-                body.invisible {
-                    visibility: visible !important;
+                body.opacity-0 {
+                    opacity: 1 !important;
                 }
             </style>
         </noscript>
@@ -131,7 +129,7 @@
         <!-- Ditto if a script above doesn't load or throws an error, neither of which stops this one -->
         <script>
             document.addEventListener('DOMContentLoaded', function() {
-                document.body.classList.remove('invisible');
+                document.body.classList.remove('opacity-0');
             });
         </script>
 
@@ -140,7 +138,8 @@
 
     </head>
 
-    <body class="invisible">
+    <!-- Not .invisible, else Safari on phones and tablets keeps page blank until all of its images have loaded -->
+    <body class="opacity-0">
 
         {% if site.cs50.alert %}
         {%- capture alert -%}{%- include alert.md -%}{%- endcapture -%}

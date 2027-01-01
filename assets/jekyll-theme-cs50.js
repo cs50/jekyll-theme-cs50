@@ -424,17 +424,52 @@ $(document).on('DOMContentLoaded', function() {
         }
     });
 
-    // Render Mermaid diagrams, if Mermaid loaded (else leave code blocks as is)
-    if (typeof mermaid !== 'undefined') {
+    // Hide Mermaid diagrams' source until they're rendered, reserving roughly as much space as they'll need, so that content
+    // below them moves less. (That's only an estimate: most are about three times as tall as their source, unless horizontal,
+    // and few are much taller than their column is wide.)
+    const $sources = $('code[class="language-mermaid"]').parent();
+    $sources.each(function(index, element) {
+        const horizontal = /^\s*(flowchart|graph)\s+(LR|RL)\b/.test($(element).text());
+        const height = Math.min($(element).outerHeight() * (horizontal ? 1 : 3), $(element).outerWidth() * 4 / 3);
+        $(element).attr('data-original-code', $(element).text()); // Before any emoji are parsed (below)
+        $(element).css({minHeight: height + 'px', visibility: 'hidden'});
+    });
+
+    // Load Mermaid, if needed, only now, since it's so large that page would otherwise stay blank until it arrives
+    // https://mermaid.js.org/
+    const script = document.createElement('script');
+    script.src = new URL('mermaid/dist/mermaid.min.js' + a.search, a.href); // Relative to this file
+    if ($sources.length || $('div.mermaid').length) {
+        document.head.append(script);
+    }
+
+    // Show diagrams, or their source if Mermaid can't be loaded
+    const show = function(elements) {
+        $(elements).css({minHeight: '', visibility: ''});
+        $(window).trigger('resize'); // Update margin
+    };
+    script.onerror = function() {
+        show($sources);
+    };
+
+    // Render Mermaid diagrams
+    script.onload = function() {
+
+        // In case Mermaid doesn't support (older) browser
+        if (typeof mermaid === 'undefined') {
+            show($sources);
+            return;
+        }
 
         // Convert Jekyll's code blocks to Mermaid's format
-        $('code[class="language-mermaid"]').each(function(index, element) {
+        $sources.each(function(index, element) {
 
             // Replace pre > code with div
             const $element = $(element);
-            const $div = $('<div class="mermaid">').text($element.text());
-            $div.attr('data-original-code', $element.text()); // https://github.com/mermaid-js/mermaid/issues/1945#issuecomment-1661264708
-            $element.parent().replaceWith($div);
+            const $div = $('<div class="mermaid">').text($element.attr('data-original-code'));
+            $div.attr('data-original-code', $element.attr('data-original-code')); // https://github.com/mermaid-js/mermaid/issues/1945#issuecomment-1661264708
+            $div.attr('style', $element.attr('style'));
+            $element.replaceWith($div);
         });
 
         // Allow for theme changing
@@ -460,14 +495,13 @@ $(document).on('DOMContentLoaded', function() {
             const nodes = $('div.mermaid').removeAttr('data-processed').each(function(index, element) {
                 $(element).text($(element).attr('data-original-code'));
             }).get();
-            if (!nodes.length) {
-                return;
-            }
 
             // (Re-)render diagrams
             // https://mermaid.js.org/config/usage.html#using-mermaid-run
             mermaid.run({nodes: nodes}).catch(function(err) {
                 console.error(err);
+            }).finally(function() {
+                show(nodes);
             });
         };
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
@@ -476,8 +510,9 @@ $(document).on('DOMContentLoaded', function() {
         }
         catch (err) {
             console.error(err);
+            show('div.mermaid');
         }
-    }
+    };
 
     // Render Scratch blocks
     scratchblocks.renderMatching('pre code.language-scratch', {
@@ -772,5 +807,5 @@ $(document).on('DOMContentLoaded', function() {
     twemoji.parse(document.body, {base: 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/'});
 
     // Reveal page
-    $('body').removeClass('invisible');
+    $('body').removeClass('opacity-0');
 });
