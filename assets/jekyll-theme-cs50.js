@@ -17,6 +17,9 @@ $(window).on('load', function() {
     $('html').css('scroll-behavior', '');
 });
 
+// Don't let browser keep text in place until page has been laid out (below), else reloaded pages end up elsewhere
+$('html').css('overflow-anchor', 'none');
+
 // On DOMContentLoaded
 $(document).on('DOMContentLoaded', function() {
 
@@ -539,6 +542,77 @@ $(document).on('DOMContentLoaded', function() {
     });
     $(window).trigger('hashchange');
 
+    // Stay at linked heading, if any, even if content above it (e.g., a recording or image) arrives late,
+    // until visitor scrolls, unless page was reloaded or revisited
+    let staying = !['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type);
+    let heading, top, y;
+
+    // Scroll only if and as far as needed, else scrolling that visitor has just started might be canceled
+    const scroll = function(distance) {
+        if (Math.abs(distance) >= 1) {
+            window.scrollBy({behavior: 'instant', top: distance});
+        }
+    };
+
+    // Put heading right below alert
+    const align = function() {
+        scroll(heading[0].getBoundingClientRect().top - ($('#alert').outerHeight(true) || 0));
+    };
+
+    const stay = function() {
+
+        // In Firefox, :target is still heading itself, even though its id has been relocated to an anchor. But if page
+        // was opened at some text instead, :target is that text's parent, in which case leave page where it is. Ditto
+        // if heading isn't visible (e.g., in a closed spoiler), until it is.
+        // https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment/Text_fragments
+        heading = $('main :target').filter('[id], h1, h2, h3, h4, h5, h6').filter(':visible');
+        if (!staying || !heading.length) {
+            return;
+        }
+
+        // Take over from browser, which otherwise might scroll as well. In particular, Chrome itself keeps going to
+        // heading until page has loaded, unless page is actually scrolled in the meantime, hence to top and back
+        $('html').css('overflow-anchor', 'none');
+        if (y === undefined) {
+            window.scrollTo({behavior: 'instant', top: 0});
+        }
+
+        // Remember where heading is on page and how far page is scrolled
+        align();
+        top = heading.offset().top;
+        y = $(window).scrollTop();
+    };
+
+    // Go to (another) heading, even if browser is already scrolling there
+    const go = function() {
+        y = undefined;
+        stay();
+    };
+    $(window).on('hashchange', go);
+
+    // Once visitor scrolls, or is about to, let browser keep text in place instead
+    const leave = function() {
+        staying = false;
+        $('html').css('overflow-anchor', '');
+        $(document).off('.stay');
+        $(window).off('.stay');
+    };
+    const scrolling = function(event) {
+        if (event.key && ![' ', 'ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp', 'Tab'].includes(event.key)) {
+            return;
+        }
+        if (staying && heading.length) {
+            scroll(heading.offset().top - top); // In case content above heading has just arrived
+        }
+        leave();
+    };
+
+    // In case browser then scrolls to another heading or, above an on-screen keyboard, to an input
+    $(document).on('click.stay', 'a, input', scrolling);
+
+    // Window loses focus if visitor, e.g., opens browser's own search
+    $(window).on('blur.stay keydown.stay touchmove.stay wheel.stay', scrolling);
+
     // Listen for resize
     $(window).on('resize', function() {
 
@@ -610,6 +684,7 @@ $(document).on('DOMContentLoaded', function() {
 
         // Scroll headings to below alert
         $('html').css('scroll-padding-top', height + 'px');
+        stay();
 
     });
     $(window).trigger('resize');
@@ -617,21 +692,52 @@ $(document).on('DOMContentLoaded', function() {
     // Measure alert again whenever its height changes (e.g., once its font has loaded)
     $('#alert').each(function(index, element) {
         new ResizeObserver(function() {
-            $('html').css('overflow-anchor', 'none'); // Else browser keeps text where it was, underneath taller alert
+
+            // If heading is right below alert, keep it there, else browser would leave it underneath taller alert
+            const padding = parseFloat($('html').css('scroll-padding-top'));
+            const below = heading.length && Math.abs(heading[0].getBoundingClientRect().top - padding) < 5;
             $(window).trigger('resize');
-            requestAnimationFrame(function() {
-                $('html').css('overflow-anchor', '');
-            });
+            if (below) {
+                align();
+            }
         }).observe(element);
     });
 
-    // Now that page is laid out, go to linked heading (again), unless page was reloaded or revisited
-    if (!['back_forward', 'reload'].includes(performance.getEntriesByType('navigation')[0]?.type)) {
-        try {
-            document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView();
+    // Stay at heading whenever page's height changes
+    const observer = new ResizeObserver(stay);
+    $('aside, main').each(function(index, element) {
+        observer.observe(element);
+    });
+
+    // Now that page has been laid out, let browser keep text in place, unless staying at heading
+    requestAnimationFrame(function() {
+        if (!staying || !heading.length) {
+            $('html').css('overflow-anchor', '');
         }
-        catch (err) {} // In case hash is malformed
-    }
+    });
+
+    // Once page's own scripts have run
+    $(function() {
+
+        // In case they focused something elsewhere
+        go();
+
+        // In case visitor scrolls without any of the above events (e.g., with a scroll bar or screen reader)
+        $(window).on('scroll.stay', function() {
+            if (!staying || !heading.length) {
+                return;
+            }
+            const scrolled = $(window).scrollTop() - y;
+            const moved = heading.offset().top - top;
+
+            // Unless page hasn't really scrolled, relative to heading, or has only become too short to stay
+            if (Math.abs(scrolled) > 2
+                && Math.abs(scrolled - moved) > 2
+                && (scrolled > 0 || $(window).scrollTop() + window.innerHeight < $(document).height() - 2)) {
+                leave();
+            }
+        });
+    });
 
     // Resize iframes dynamically, except those deferred until their spoiler is opened (see below)
     // https://iframe-resizer.com/licenses/
