@@ -424,16 +424,38 @@ $(document).on('DOMContentLoaded', function() {
         }
     });
 
-    // Render Mermaid diagrams, if Mermaid loaded (else leave code blocks as is)
-    if (typeof mermaid !== 'undefined') {
+    // Resolves once element (i.e., link or script), if any, has loaded or failed to
+    const settled = function($element) {
+        return new Promise(function(resolve) {
+            if (!$element.length) {
+                resolve();
+            }
+            $element.on('error load', resolve);
+        });
+    };
+
+    // Wait for Font Awesome, if still loading
+    const icons = settled($('link[media="print"][onload]'));
+
+    // Ditto for Mermaid, hiding diagrams' code in the meantime, and remembering it before any emoji therein become images (below)
+    const $codes = $('code[class="language-mermaid"]').each(function(index, element) {
+        $(element).data('code', $(element).text()).parent().addClass('invisible');
+    });
+    const diagrams = settled($('script[src*="/mermaid.min.js"][onload]')).then(function() {
+        $codes.parent().removeClass('invisible');
+
+        // Render Mermaid diagrams, if Mermaid loaded (else leave code blocks as is)
+        if (typeof mermaid === 'undefined') {
+            return;
+        }
 
         // Convert Jekyll's code blocks to Mermaid's format
-        $('code[class="language-mermaid"]').each(function(index, element) {
+        $codes.each(function(index, element) {
 
             // Replace pre > code with div
             const $element = $(element);
-            const $div = $('<div class="mermaid">').text($element.text());
-            $div.attr('data-original-code', $element.text()); // https://github.com/mermaid-js/mermaid/issues/1945#issuecomment-1661264708
+            const $div = $('<div class="mermaid">').text($element.data('code'));
+            $div.attr('data-original-code', $element.data('code')); // https://github.com/mermaid-js/mermaid/issues/1945#issuecomment-1661264708
             $element.parent().replaceWith($div);
         });
 
@@ -466,18 +488,22 @@ $(document).on('DOMContentLoaded', function() {
 
             // (Re-)render diagrams
             // https://mermaid.js.org/config/usage.html#using-mermaid-run
-            mermaid.run({nodes: nodes}).catch(function(err) {
+            return mermaid.run({nodes: nodes}).catch(function(err) {
                 console.error(err);
+            }).then(function() {
+
+                // Update margin, now that diagrams' heights have changed
+                $(window).trigger('resize');
             });
         };
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
         try {
-            render();
+            return render();
         }
         catch (err) {
             console.error(err);
         }
-    }
+    });
 
     // Render Scratch blocks
     scratchblocks.renderMatching('pre code.language-scratch', {
@@ -771,6 +797,8 @@ $(document).on('DOMContentLoaded', function() {
     // https://github.com/twitter/twemoji/issues/580#issuecomment-1376299586
     twemoji.parse(document.body, {base: 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/'});
 
-    // Reveal page
-    $('body').removeClass('invisible');
+    // Reveal page together with its icons and diagrams, if any (unless they take too long, in which case layout reveals it without them)
+    Promise.all([icons, $codes.length && diagrams]).then(function() {
+        $('body').removeClass('invisible');
+    });
 });
