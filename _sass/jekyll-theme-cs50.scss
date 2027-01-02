@@ -221,6 +221,17 @@ iframe {
     height: auto;
 }
 
+// CS50 Video Player resizes itself to 16x9 plus, if at least 576px wide (inside its 1px borders), a menu that's usually
+// 57px tall, so default to same, with a margin in place of menu until it does, so that page doesn't jump
+:not(.ratio) > iframe[data-video] {
+    aspect-ratio: 16 / 9;
+    height: auto;
+
+    &:not([style*="height"]) {
+        margin-bottom: calc(1rem + clamp(0px, (100% - 577px) * 57, 57px)); // 57px iff wider than 577px
+    }
+}
+
 // Confine images to parent
 img {
     max-width: 100%;
