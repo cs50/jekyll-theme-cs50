@@ -221,6 +221,11 @@ main .alert .fa-ul {
         height: auto !important; // To override JavaScript
     }
 
+    // Don't make room for last heading, else an extra page might be printed
+    main.col-lg {
+        margin-bottom: 0 !important; // To override JavaScript
+    }
+
     // Hide button above nav
     aside .btn[data-bs-toggle=collapse] {
         display: none;
