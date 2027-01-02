@@ -33,6 +33,26 @@
 
         <link href="/favicon.ico?{{ time }}" rel="icon">
 
+        <!-- https://fontawesome.com/how-to-use/on-the-web/referencing-icons/basic-use -->
+        <!-- cs50.fontawesome: "self-hosted" loads CS50's self-hosted Font Awesome Pro (the site's domain must be
+             allowlisted in cs50/font-awesome); a Font Awesome kit ID loads that kit; unset loads Font Awesome Free. -->
+        {% if site.cs50.fontawesome -%}
+        {%- if site.cs50.fontawesome == "self-hosted" -%}
+            {%- assign fontawesome = "https://fa.cs50.io/latest/css/all.min.css" -%}
+        {%- else -%}
+            {%- assign fontawesome = "https://kit.fontawesome.com/" | append: site.cs50.fontawesome | append: ".css" -%}
+        {%- endif -%}
+        <!-- Asynchronously, so that pages still appear if Font Awesome can't be reached, and above any scripts, since
+             browsers don't look ahead for it. Theme's script waits for this tag for as long as its media is print. -->
+        <!-- https://www.filamentgroup.com/lab/load-css-simpler/ -->
+        <link crossorigin="anonymous" fetchpriority="high" href="{{ fontawesome }}" media="print" onerror="this.remove()" onload="this.media = 'all'" rel="stylesheet">
+        <noscript>
+            <link crossorigin="anonymous" href="{{ fontawesome }}" rel="stylesheet">
+        </noscript>
+        {% else %}
+        <link href="/assets/@fortawesome/fontawesome-free/css/all.min.css?{{ time }}" rel="stylesheet">
+        {% endif %}
+
         <!-- https://fonts.google.com/specimen/PT+Sans?query=PT+Sans&selection.family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700 -->
         <!-- https://github.com/typekit/webfontloader#get-started -->
         <!-- Asynchronously, so that pages still appear if Google can't be reached -->
@@ -53,17 +73,6 @@
         <link href="/assets/bootstrap-table/dist/bootstrap-table.min.css?{{ time }}" rel="stylesheet">
         <script src="/assets/bootstrap-table/dist/bootstrap-table.min.js?{{ time }}"></script>
         <script src="/assets/bootstrap-table/dist/extensions/mobile/bootstrap-table-mobile.min.js?{{ time }}"></script>
-
-        <!-- https://fontawesome.com/how-to-use/on-the-web/referencing-icons/basic-use -->
-        <!-- cs50.fontawesome: "self-hosted" loads CS50's self-hosted Font Awesome Pro (the site's domain must be
-             allowlisted in cs50/font-awesome); a Font Awesome kit ID loads that kit; unset loads Font Awesome Free. -->
-        {% if site.cs50.fontawesome == "self-hosted" %}
-        <link crossorigin="anonymous" href="https://fa.cs50.io/latest/css/all.min.css" rel="stylesheet">
-        {% elsif site.cs50.fontawesome %}
-        <link crossorigin="anonymous" href="https://kit.fontawesome.com/{{ site.cs50.fontawesome }}.css" rel="stylesheet">
-        {% else %}
-        <link href="/assets/@fortawesome/fontawesome-free/css/all.min.css?{{ time }}" rel="stylesheet">
-        {% endif %}
 
         <!-- https://moment.github.io/luxon/ -->
         <script src="/assets/luxon/build/global/luxon.min.js?{{ time }}"></script>
@@ -95,8 +104,9 @@
         <script src="/assets/scratchblocks.min.js?{{ time }}"></script>
 
         {% if content contains "mermaid" -%}
-        <!-- https://mermaid-js.github.io/, only on pages with diagrams because it's large -->
-        <script src="/assets/mermaid/dist/mermaid.min.js?{{ time }}"></script>
+        <!-- https://mermaid-js.github.io/, only on pages with diagrams, and asynchronously, because it's large.
+             Theme's script waits for this tag for as long as it exists. -->
+        <script async fetchpriority="low" onerror="this.remove()" onload="this.remove()" src="/assets/mermaid/dist/mermaid.min.js?{{ time }}"></script>
         {%- endif %}
 
         <!-- https://github.com/twitter/twemoji -->
@@ -123,15 +133,20 @@
         <noscript>
             <style>
                 body.invisible {
+                    opacity: 1 !important;
+                    pointer-events: auto !important;
                     visibility: visible !important;
                 }
             </style>
         </noscript>
 
-        <!-- Ditto if a script above doesn't load or throws an error, neither of which stops this one -->
+        <!-- Ditto if a script above doesn't load or throws an error, neither of which stops this one. Ditto if icons or
+             diagrams, for which theme's script waits, aren't ready soon after rest of page. -->
         <script>
             document.addEventListener('DOMContentLoaded', function() {
-                document.body.classList.remove('invisible');
+                setTimeout(function() {
+                    document.body.classList.remove('invisible');
+                }, 200);
             });
         </script>
 

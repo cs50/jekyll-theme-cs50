@@ -8,6 +8,14 @@ html {
     font-size: 16px;
 }
 
+// Hide page until it's ready, but with opacity rather than visibility, else Safari on iOS doesn't show it until
+// everything on it (e.g., videos) has loaded, and page's own scripts can't focus anything in the meantime
+body.invisible {
+    opacity: 0;
+    pointer-events: none; // Else links could be followed before they can be seen
+    visibility: visible !important; // To override Bootstrap
+}
+
 // So that main's height doesn't grow to fill viewport, which breaks addition of margin-bottom for last headings
 body > div.container-fluid > div.row {
     align-items: flex-start;
